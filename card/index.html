@@ -28,25 +28,40 @@ body.VIP{background-image:radial-gradient(110% 70% at 50% 42%,#23262b 0%,#111214
 .show #msg{display:none}
 .load{animation:p 1.4s ease-in-out infinite}@keyframes p{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.sheen,.st,.load,.show #card{animation:none}.sheen{display:none}}
+.three #stage{opacity:0;transition:opacity .35s;pointer-events:none}
+canvas{opacity:0;transition:opacity .35s}.three canvas{opacity:1}
+#hint{position:fixed;left:0;right:0;bottom:max(34px,env(safe-area-inset-bottom));text-align:center;font-size:13px;letter-spacing:.14em;color:rgba(255,255,255,.5);opacity:0;pointer-events:none;transition:opacity .8s;z-index:2}
+#hint.on{opacity:1}
 </style></head><body>
 <div id="stage"><div id="card" role="img"><img id="base" alt=""><div id="name"></div><img id="date" alt=""><i class="sheen"></i><i class="sheen b"></i></div></div>
+<div id="hint">滑動卡片可以旋轉</div>
 <div id="msg" class="load">會員卡載入中</div>
+<script src="card3d.js?v=1798442029" defer></script>
 <script>
 (function(){
 var API='https://script.google.com/macros/s/AKfycbyOSJ2JlN_4GK5ROMxUAi67WnWZckVm8-E-BYF5dsjN3QgvBjFrARyrxpiS4sjnuPjM/exec';
 var A='../card1/',LATIN={"A":70,"B":60,"C":65,"D":66,"E":57,"F":55,"G":67,"H":69,"I":38,"J":43,"K":64,"L":56,"M":78,"N":70,"O":68,"P":59,"Q":68,"R":66,"S":53,"T":62,"U":66,"V":70,"W":89,"X":69,"Y":67,"Z":53,"a":49,"b":56,"c":48,"d":56,"e":49,"f":38,"g":55,"h":55,"i":37,"j":37,"k":56,"l":37,"m":77,"n":55,"o":52,"p":56,"q":56,"r":42,"s":42,"t":37,"u":55,"v":51,"w":69,"x":53,"y":51,"z":44,"0":57,"1":42,"2":51,"3":49,"4":55,"5":47,"6":52,"7":47,"8":51,"9":52,".":37,"-":37,"'":37," ":37};
 var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.hash.slice(1)),u=q.get('u')||'',s=q.get('s')||'',KEY='encard:'+u.slice(-10);
 function today(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
-function say(t,retry,link){document.body.className='';var m=$('msg');m.className='';m.textContent=t;if(retry){var b=document.createElement('button');b.textContent='再試一次';b.onclick=function(){m.className='load';m.textContent='會員卡載入中';load()};m.appendChild(b)}if(link){var a=document.createElement('a');a.href=link;a.textContent='綁定手機';m.appendChild(a)}}
+function say(t,retry,link){no3d();document.body.className='';var m=$('msg');m.className='';m.textContent=t;if(retry){var b=document.createElement('button');b.textContent='再試一次';b.onclick=function(){m.className='load';m.textContent='會員卡載入中';load()};m.appendChild(b)}if(link){var a=document.createElement('a');a.href=link;a.textContent='綁定手機';m.appendChild(a)}}
 function name(n){var box=$('name'),L=Array.from(n),tot=0,ok=L.length>0,w=L.map(function(c){var p=c.codePointAt(0),x=(p>=0x4e00&&p<=0x9fff)?104:LATIN[c];if(!x)ok=false;tot+=x||0;return x});
   box.textContent='';box.className='';if(!ok||tot>960){box.className='t';box.textContent=n;return}
   L.forEach(function(c){var i=new Image();i.alt='';i.src=A+'c/'+c.codePointAt(0).toString(16)+'.png';box.appendChild(i)})}
+// 名字用到的字圖；有不支援的字就回傳 null，改用手機字體
+function glyphs(n){var L=Array.from(n),tot=0,o=[];for(var i=0;i<L.length;i++){var p=L[i].codePointAt(0),w=(p>=0x4e00&&p<=0x9fff)?104:LATIN[L[i]];if(!w)return null;tot+=w;o.push({src:A+'c/'+p.toString(16)+'.png',w:w})}return tot&&tot<=960?o:null}
+var cv3=null,job=0;
+function no3d(){job++;if(cv3){cv3.remove();cv3=null}$('hint').className=''}
+// 3D 版準備好才換上；手機不支援就維持平面卡片
+function go3d(d){no3d();var my=job;function run(){if(!window.Card3D||my!==job)return;
+  Card3D.make(document.body,{tier:d.tier,name:d.name||'會員',exp:d.exp},glyphs(d.name||'會員'),A).then(function(c){if(my!==job)return;cv3=c;document.body.appendChild(c);requestAnimationFrame(function(){document.body.classList.add('three')});
+    setTimeout(function(){if(cv3===c)$('hint').className='on'},1600);c.addEventListener('pointerdown',function(){$('hint').className=''})}).catch(function(e){console.warn('3D',e)})}
+  if(window.Card3D)run();else addEventListener('load',run)}
 var shown='';
 function draw(d){var k=JSON.stringify(d);if(k===shown)return;
   if(d.tier!=='VIP'&&d.tier!=='VVIP')return say('你目前還不是會員喔\n想加入可以直接私訊設計師');
   if(d.exp<today())return say('你的 '+d.tier+' 會員已於 '+d.exp.replace(/-/g,'/')+' 到期\n想續約可以直接私訊設計師');
   var first=!shown;shown=k;var b=$('base');
-  b.onload=function(){document.body.className='show '+d.tier};b.onerror=function(){shown='';say('圖片載入失敗，請檢查網路',true)};
+  b.onload=function(){document.body.className='show '+d.tier;go3d(d)};b.onerror=function(){shown='';say('圖片載入失敗，請檢查網路',true)};
   b.src=A+d.tier+'.jpg';name(d.name||'會員');$('date').src=A+'d/'+d.exp.replace(/-/g,'')+'.png';
   $('card').setAttribute('aria-label',d.tier+' 會員卡，'+(d.name||'')+'，有效期限至 '+d.exp)}
 function load(){
