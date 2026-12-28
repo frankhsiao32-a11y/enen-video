@@ -58,7 +58,7 @@ function go3d(d){no3d();var my=job;function run(){if(!window.Card3D||my!==job)re
   if(window.Card3D)run();else addEventListener('load',run)}
 var shown='';
 function draw(d){var k=JSON.stringify(d);if(k===shown)return;
-  if(d.tier!=='VIP'&&d.tier!=='VVIP')return say('你目前還不是會員喔\n想加入可以直接私訊設計師');
+  if(d.tier!=='VIP'&&d.tier!=='VVIP')return say('您目前尚未開通會員');
   if(d.exp<today())return say('你的 '+d.tier+' 會員已於 '+d.exp.replace(/-/g,'/')+' 到期\n想續約可以直接私訊設計師');
   var first=!shown;shown=k;var b=$('base');
   b.onload=function(){document.body.className='show '+d.tier;go3d(d)};b.onerror=function(){shown='';say('圖片載入失敗，請檢查網路',true)};
@@ -68,7 +68,7 @@ function load(){
   if(!u||!s)return say('連結不完整\n請回到 LINE 重新點「會員卡」');
   fetch(API+'?page=card&uid='+encodeURIComponent(u)+'&sig='+encodeURIComponent(s)).then(function(r){return r.json()}).then(function(d){
     if(!d.ok){try{localStorage.removeItem(KEY)}catch(e){}shown='';return say('連結已失效\n請回到 LINE 重新點「會員卡」')}
-    if(d.bind&&d.bind.indexOf(API+'?')===0){shown='';return say('綁定手機後\n就能在這裡看到你的會員卡',false,d.bind)}
+    if(d.bind&&d.bind.indexOf(API+'?')===0){shown='';return say('您目前尚未開通會員')}
     var c={name:d.name,tier:d.tier,exp:d.exp};try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}draw(c)
   }).catch(function(){if(!shown)say('目前連不上，請檢查網路',true)})}
 try{var c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.exp>=today())draw(c)}catch(e){}
